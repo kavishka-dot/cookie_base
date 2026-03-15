@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Privacy Analytics — Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --bg2: #13161d;
+    --bg3: #1a1e28;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0;
+    --muted: #7a7f8e;
+    --accent: #4ade80;
+    --accent2: #22c55e;
+    --blue: #60a5fa;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --purple: #a78bfa;
+    --teal: #2dd4bf;
+    --font: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+    --sans: 'Inter', system-ui, sans-serif;
+  }
+
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* ── Layout ── */
+  .shell {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    min-height: 100vh;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 8px 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+
+  .logo-dot {
+    width: 28px; height: 28px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .logo-dot svg { width: 14px; height: 14px; }
+
+  .logo-text {
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: 0.03em;
+  }
+
+  .logo-sub {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: var(--font);
+  }
+
+  .nav-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 4px 8px;
+    margin-top: 8px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.15s;
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+  }
+
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: rgba(74, 222, 128, 0.1); color: var(--accent); }
+
+  .nav-icon { width: 16px; height: 16px; opacity: 0.7; flex-shrink: 0; }
+  .nav-item.active .nav-icon { opacity: 1; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* ── Auth Screen ── */
+  .auth-screen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: var(--bg);
+    padding: 20px;
+  }
+
+  .auth-card {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    padding: 40px;
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .auth-logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .auth-logo-dot {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .auth-title { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+  .auth-sub { color: var(--muted); font-size: 13px; margin-bottom: 28px; }
+
+  .field-label { font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 6px; display: block; }
+
+  .field-group { margin-bottom: 16px; }
+
+  input.auth-input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: var(--font);
+    outline: none;
+    transition: border 0.15s;
+  }
+
+  input.auth-input:focus { border-color: var(--accent); }
+
+  .btn-primary {
+    width: 100%;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    padding: 11px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-top: 8px;
+  }
+
+  .btn-primary:hover { background: var(--accent2); }
+
+  .auth-error {
+    background: rgba(248,113,113,0.1);
+    border: 1px solid rgba(248,113,113,0.3);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--red);
+    margin-top: 12px;
+    display: none;
+  }
+
+  /* ── Main ── */
+  .main {
+    padding: 28px 32px;
+    overflow-y: auto;
+  }
+
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+
+  .page-title { font-size: 18px; font-weight: 600; }
+  .page-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  .range-pills {
+    display: flex;
+    gap: 4px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+  }
+
+  .range-pill {
+    padding: 6px 14px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    border: none;
+    background: none;
+    font-family: var(--font);
+    transition: all 0.15s;
+  }
+
+  .range-pill.active { background: var(--bg3); color: var(--text); }
+
+  /* ── Metric cards ── */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .metric-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    border-radius: 12px 12px 0 0;
+  }
+
+  .metric-card.green::before { background: var(--accent); }
+  .metric-card.blue::before  { background: var(--blue); }
+  .metric-card.amber::before { background: var(--amber); }
+  .metric-card.purple::before { background: var(--purple); }
+
+  .metric-label { font-size: 11px; color: var(--muted); font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 8px; }
+  .metric-value { font-size: 28px; font-weight: 600; font-family: var(--font); }
+  .metric-change { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .metric-change.up { color: var(--accent); }
+
+  /* ── Chart cards ── */
+  .chart-row { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .chart-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  .chart-row.single { grid-template-columns: 1fr; }
+
+  .chart-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  .chart-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .chart-sub { font-size: 11px; color: var(--muted); margin-bottom: 16px; }
+  .chart-wrap { position: relative; width: 100%; }
+
+  /* ── Tables ── */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th { font-size: 11px; color: var(--muted); font-weight: 500; text-align: left; padding: 0 0 8px; letter-spacing: 0.05em; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  .data-table td { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+  .data-table tr:last-child td { border-bottom: none; }
+
+  .bar-cell { display: flex; align-items: center; gap: 8px; }
+  .mini-bar { flex: 1; background: var(--bg3); border-radius: 3px; height: 4px; overflow: hidden; }
+  .mini-bar-fill { height: 100%; border-radius: 3px; background: var(--accent); }
+  .bar-val { font-family: var(--font); font-size: 12px; color: var(--muted); min-width: 40px; text-align: right; }
+
+  /* ── Device doughnuts ── */
+  .donut-legend { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+  .donut-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+  .donut-label { display: flex; align-items: center; gap: 8px; }
+  .donut-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ── Event list ── */
+  .event-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-family: var(--font);
+    color: var(--teal);
+    margin: 3px;
+  }
+
+  /* ── Loading ── */
+  .loading {
+    display: flex; align-items: center; justify-content: center;
+    height: 120px; color: var(--muted); font-size: 13px;
+  }
+
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-right: 10px;
+    flex-shrink: 0;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    font-family: var(--font);
+  }
+
+  .badge-green { background: rgba(74,222,128,0.1); color: var(--accent); }
+  .badge-blue  { background: rgba(96,165,250,0.1); color: var(--blue); }
+
+  /* ── Responsive ── */
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    .chart-row { grid-template-columns: 1fr; }
+    .chart-row.three { grid-template-columns: 1fr; }
+    .main { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Auth Screen -->
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-dot">
+        <svg viewBox="0 0 16 16" fill="none">
+          <circle cx="8" cy="8" r="3" fill="#000"/>
+          <circle cx="8" cy="2.5" r="1.5" fill="#000"/>
+          <circle cx="13" cy="11" r="1.5" fill="#000"/>
+          <circle cx="3"  cy="11" r="1.5" fill="#000"/>
+        </svg>
+      </div>
+      <div>
+        <div style="font-size:16px;font-weight:600">Privacy Analytics</div>
+        <div style="font-size:12px;color:var(--muted)">Dashboard Access</div>
+      </div>
+    </div>
+    <div class="auth-title">Sign in</div>
+    <div class="auth-sub">Enter your API key to access analytics</div>
+
+    <div class="field-group">
+      <label class="field-label">Site ID</label>
+      <input class="auth-input" id="inputSiteId" type="text" placeholder="e.g. site123">
+    </div>
+    <div class="field-group">
+      <label class="field-label">API Key</label>
+      <input class="auth-input" id="inputApiKey" type="password" placeholder="Your secret API key">
+    </div>
+    <div class="field-group">
+      <label class="field-label">API Endpoint</label>
+      <input class="auth-input" id="inputEndpoint" type="text" value="http://localhost:4000">
+    </div>
+
+    <button class="btn-primary" onclick="handleLogin()">Access Dashboard</button>
+    <div class="auth-error" id="authError">Invalid credentials or server unreachable.</div>
+  </div>
+</div>
+
+<!-- Dashboard Shell -->
+<div class="shell" id="dashShell" style="display:none">
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="logo">
+      <div class="logo-dot">
+        <svg viewBox="0 0 16 16" fill="none">
+          <circle cx="8" cy="8" r="3" fill="#000"/>
+          <circle cx="8" cy="2.5" r="1.5" fill="#000"/>
+          <circle cx="13" cy="11" r="1.5" fill="#000"/>
+          <circle cx="3"  cy="11" r="1.5" fill="#000"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">PA Dashboard</div>
+        <div class="logo-sub" id="siteLabel">—</div>
+      </div>
+    </div>
+
+    <div class="nav-label">Main</div>
+    <button class="nav-item active" onclick="showView('overview')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+      Overview
+    </button>
+    <button class="nav-item" onclick="showView('pages')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="1" width="12" height="14" rx="1.5" opacity="0.3"/><rect x="4" y="4" width="8" height="1.5" rx="0.75"/><rect x="4" y="7" width="8" height="1.5" rx="0.75"/><rect x="4" y="10" width="5" height="1.5" rx="0.75"/></svg>
+      Pages
+    </button>
+    <button class="nav-item" onclick="showView('sources')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><circle cx="3" cy="8" r="2"/><circle cx="13" cy="3" r="2"/><circle cx="13" cy="13" r="2"/><line x1="5" y1="7" x2="11" y2="4" stroke="currentColor" stroke-width="1.5"/><line x1="5" y1="9" x2="11" y2="12" stroke="currentColor" stroke-width="1.5"/></svg>
+      Sources
+    </button>
+    <button class="nav-item" onclick="showView('events')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><polygon points="8,1 10,6 15,6 11,10 13,15 8,12 3,15 5,10 1,6 6,6"/></svg>
+      Events
+    </button>
+
+    <div class="nav-label">System</div>
+    <button class="nav-item" onclick="handleLogout()">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor" opacity="0.7"><path d="M6 2H3a1 1 0 00-1 1v10a1 1 0 001 1h3M10 11l3-3-3-3M13 8H6"/></svg>
+      Sign out
+    </button>
+
+    <div class="sidebar-footer">
+      <div style="font-size:11px;color:var(--muted);padding:0 8px">
+        <span id="lastUpdated">—</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main area -->
+  <main class="main" id="mainArea">
+    <div class="loading"><div class="spinner"></div>Loading analytics…</div>
+  </main>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let state = {
+  apiKey: '',
+  siteId: '',
+  endpoint: 'http://localhost:4000',
+  days: 30,
+  data: null,
+  view: 'overview',
+};
+
+let charts = {};
+
+// ── Auth ───────────────────────────────────────────────────────────────────
+async function handleLogin() {
+  const apiKey   = document.getElementById('inputApiKey').value.trim();
+  const siteId   = document.getElementById('inputSiteId').value.trim();
+  const endpoint = document.getElementById('inputEndpoint').value.trim().replace(/\/$/, '');
+  const errEl    = document.getElementById('authError');
+  errEl.style.display = 'none';
+
+  if (!apiKey || !siteId || !endpoint) {
+    errEl.textContent = 'All fields are required.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  state.apiKey   = apiKey;
+  state.siteId   = siteId;
+  state.endpoint = endpoint;
+
+  try {
+    await fetchDashboard();
+    document.getElementById('authScreen').style.display = 'none';
+    document.getElementById('dashShell').style.display  = 'grid';
+    document.getElementById('siteLabel').textContent = siteId;
+  } catch (err) {
+    errEl.textContent = 'Could not connect: ' + err.message;
+    errEl.style.display = 'block';
+  }
+}
+
+function handleLogout() {
+  state = { apiKey: '', siteId: '', endpoint: 'http://localhost:4000', days: 30, data: null, view: 'overview' };
+  document.getElementById('dashShell').style.display  = 'none';
+  document.getElementById('authScreen').style.display = 'flex';
+  destroyAllCharts();
+}
+
+// ── Data fetching ──────────────────────────────────────────────────────────
+async function fetchDashboard() {
+  const url = `${state.endpoint}/api/dashboard?days=${state.days}`;
+  const res = await fetch(url, {
+    headers: { 'x-api-key': state.apiKey },
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  state.data = await res.json();
+  document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+}
+
+async function refresh() {
+  const main = document.getElementById('mainArea');
+  main.innerHTML = `<div class="loading"><div class="spinner"></div>Refreshing…</div>`;
+  destroyAllCharts();
+  await fetchDashboard();
+  renderView(state.view);
+}
+
+// ── Navigation ─────────────────────────────────────────────────────────────
+function showView(view) {
+  state.view = view;
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  renderView(view);
+}
+
+function setDays(days) {
+  state.days = days;
+  document.querySelectorAll('.range-pill').forEach(el => {
+    el.classList.toggle('active', parseInt(el.dataset.days) === days);
+  });
+  refresh();
+}
+
+// ── Chart management ───────────────────────────────────────────────────────
+function destroyAllCharts() {
+  Object.values(charts).forEach(c => { try { c.destroy(); } catch {} });
+  charts = {};
+}
+
+function mkChart(id, config) {
+  if (charts[id]) { try { charts[id].destroy(); } catch {} }
+  const el = document.getElementById(id);
+  if (!el) return;
+  charts[id] = new Chart(el, config);
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+function renderView(view) {
+  destroyAllCharts();
+  const d = state.data;
+  if (!d) return;
+
+  const views = { overview: renderOverview, pages: renderPages, sources: renderSources, events: renderEvents };
+  (views[view] || renderOverview)(d);
+}
+
+function fmtNum(n) {
+  if (!n) return '0';
+  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
+  if (n >= 1_000)     return (n / 1_000).toFixed(1) + 'K';
+  return String(Math.round(n));
+}
+
+function rangePills() {
+  return `<div class="range-pills">
+    ${[7,30,90].map(d =>
+      `<button class="range-pill ${state.days === d ? 'active' : ''}" data-days="${d}" onclick="setDays(${d})">${d}d</button>`
+    ).join('')}
+  </div>`;
+}
+
+// ── Overview view ──────────────────────────────────────────────────────────
+function renderOverview(d) {
+  const main = document.getElementById('mainArea');
+  main.innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title">Overview</div>
+        <div class="page-sub">Traffic summary for the last ${state.days} days</div>
+      </div>
+      ${rangePills()}
+    </div>
+
+    <!-- Metric cards -->
+    <div class="metrics-grid">
+      <div class="metric-card green">
+        <div class="metric-label">Page views</div>
+        <div class="metric-value" id="mv-pv">—</div>
+      </div>
+      <div class="metric-card blue">
+        <div class="metric-label">Active days</div>
+        <div class="metric-value" id="mv-days">—</div>
+      </div>
+      <div class="metric-card amber">
+        <div class="metric-label">Top device</div>
+        <div class="metric-value" id="mv-device" style="font-size:18px">—</div>
+      </div>
+      <div class="metric-card purple">
+        <div class="metric-label">Top referrer</div>
+        <div class="metric-value" id="mv-ref" style="font-size:16px;word-break:break-all">—</div>
+      </div>
+    </div>
+
+    <!-- Traffic chart -->
+    <div class="chart-row single">
+      <div class="chart-card">
+        <div class="chart-title">Daily page views</div>
+        <div class="chart-sub">Aggregated, no personal data stored</div>
+        <div class="chart-wrap" style="height:220px"><canvas id="lineChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Pages + Devices -->
+    <div class="chart-row">
+      <div class="chart-card">
+        <div class="chart-title">Top pages</div>
+        <div class="chart-sub">By view count</div>
+        <table class="data-table" id="topPagesTable"></table>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Devices</div>
+        <div class="chart-sub">Visitor breakdown</div>
+        <div class="chart-wrap" style="height:180px"><canvas id="deviceChart"></canvas></div>
+        <div class="donut-legend" id="deviceLegend"></div>
+      </div>
+    </div>
+
+    <!-- Countries -->
+    <div class="chart-row single">
+      <div class="chart-card">
+        <div class="chart-title">Countries</div>
+        <div class="chart-sub">Estimated from anonymized data</div>
+        <table class="data-table" id="countriesTable"></table>
+      </div>
+    </div>
+  `;
+
+  // Fill metric cards
+  const pv  = d.summary?.total_pageviews || 0;
+  const ads = d.summary?.active_days || 0;
+  document.getElementById('mv-pv').textContent    = fmtNum(pv);
+  document.getElementById('mv-days').textContent  = ads;
+  const topDev = d.devices?.sort((a,b) => b.count - a.count)[0];
+  document.getElementById('mv-device').textContent = topDev ? (topDev.device || 'N/A') : 'N/A';
+  const topRef = d.topReferrers?.[0];
+  document.getElementById('mv-ref').textContent = topRef ? (topRef.referrer || 'direct') : 'direct';
+
+  // Line chart
+  const dates  = (d.dailyViews || []).map(r => r.date.slice(5));
+  const counts = (d.dailyViews || []).map(r => r.views);
+
+  mkChart('lineChart', {
+    type: 'line',
+    data: {
+      labels: dates,
+      datasets: [{
+        label: 'Views',
+        data: counts,
+        borderColor: '#4ade80',
+        backgroundColor: 'rgba(74,222,128,0.08)',
+        borderWidth: 2,
+        pointRadius: 0,
+        fill: true,
+        tension: 0.4,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#7a7f8e', font: { size: 11 }, maxRotation: 45 }, grid: { color: 'rgba(255,255,255,0.04)' }, border: { display: false } },
+        y: { ticks: { color: '#7a7f8e', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.04)' }, border: { display: false } },
+      }
+    }
+  });
+
+  // Top pages table
+  const pagesTable = document.getElementById('topPagesTable');
+  const maxP = Math.max(...(d.topPages || []).map(r => r.views), 1);
+  pagesTable.innerHTML = `<thead><tr><th>Path</th><th>Views</th></tr></thead><tbody>` +
+    (d.topPages || []).map(r => `
+      <tr>
+        <td><span style="font-family:var(--font);font-size:12px;color:var(--teal)">${r.path}</span></td>
+        <td>
+          <div class="bar-cell">
+            <div class="mini-bar"><div class="mini-bar-fill" style="width:${Math.round(r.views/maxP*100)}%"></div></div>
+            <span class="bar-val">${fmtNum(r.views)}</span>
+          </div>
+        </td>
+      </tr>`).join('') + `</tbody>`;
+
+  // Device chart
+  const deviceColors = { mobile: '#4ade80', desktop: '#60a5fa', tablet: '#fbbf24', other: '#a78bfa' };
+  const devLabels = (d.devices || []).map(r => r.device || 'other');
+  const devData   = (d.devices || []).map(r => r.count);
+  const devColors = devLabels.map(l => deviceColors[l] || '#7a7f8e');
+  const devTotal  = devData.reduce((a,b) => a+b, 0) || 1;
+
+  mkChart('deviceChart', {
+    type: 'doughnut',
+    data: { labels: devLabels, datasets: [{ data: devData, backgroundColor: devColors, borderWidth: 0, hoverOffset: 4 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => ` ${ctx.label}: ${fmtNum(ctx.raw)}` } } } }
+  });
+
+  document.getElementById('deviceLegend').innerHTML = devLabels.map((l, i) => `
+    <div class="donut-row">
+      <div class="donut-label"><div class="donut-dot" style="background:${devColors[i]}"></div>${l}</div>
+      <span style="font-family:var(--font);font-size:12px">${Math.round(devData[i]/devTotal*100)}%</span>
+    </div>`).join('');
+
+  // Countries table
+  const ctTable = document.getElementById('countriesTable');
+  const maxC = Math.max(...(d.countries || []).map(r => r.count), 1);
+  ctTable.innerHTML = `<thead><tr><th>Country</th><th>Visitors</th></tr></thead><tbody>` +
+    (d.countries || []).map(r => `
+      <tr>
+        <td>${r.country || 'unknown'}</td>
+        <td>
+          <div class="bar-cell">
+            <div class="mini-bar"><div class="mini-bar-fill" style="width:${Math.round(r.count/maxC*100)}%;background:var(--blue)"></div></div>
+            <span class="bar-val">${fmtNum(r.count)}</span>
+          </div>
+        </td>
+      </tr>`).join('') + `</tbody>`;
+}
+
+// ── Pages view ─────────────────────────────────────────────────────────────
+function renderPages(d) {
+  const main = document.getElementById('mainArea');
+  const maxP = Math.max(...(d.topPages || []).map(r => r.views), 1);
+
+  main.innerHTML = `
+    <div class="page-header">
+      <div><div class="page-title">Pages</div><div class="page-sub">All tracked paths</div></div>
+      ${rangePills()}
+    </div>
+    <div class="chart-row single">
+      <div class="chart-card">
+        <table class="data-table">
+          <thead><tr><th>#</th><th>Path</th><th>Views</th><th style="width:40%">Traffic share</th></tr></thead>
+          <tbody>
+            ${(d.topPages || []).map((r, i) => `
+              <tr>
+                <td style="color:var(--muted);font-family:var(--font)">${i+1}</td>
+                <td><span style="font-family:var(--font);font-size:12px;color:var(--teal)">${r.path}</span></td>
+                <td><span class="badge badge-green">${fmtNum(r.views)}</span></td>
+                <td>
+                  <div class="bar-cell">
+                    <div class="mini-bar" style="flex:1">
+                      <div class="mini-bar-fill" style="width:${Math.round(r.views/maxP*100)}%"></div>
+                    </div>
+                    <span class="bar-val">${Math.round(r.views/maxP*100)}%</span>
+                  </div>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+// ── Sources view ───────────────────────────────────────────────────────────
+function renderSources(d) {
+  const main = document.getElementById('mainArea');
+  const refs  = d.topReferrers || [];
+  const maxR  = Math.max(...refs.map(r => r.visits), 1);
+  const labels = refs.slice(0, 8).map(r => r.referrer || 'direct');
+  const vals   = refs.slice(0, 8).map(r => r.visits);
+
+  main.innerHTML = `
+    <div class="page-header">
+      <div><div class="page-title">Traffic sources</div><div class="page-sub">Where visitors come from</div></div>
+      ${rangePills()}
+    </div>
+    <div class="chart-row">
+      <div class="chart-card">
+        <div class="chart-title">Referrers</div>
+        <div class="chart-sub">External domains sending traffic</div>
+        <div class="chart-wrap" style="height:${Math.max(labels.length * 40 + 80, 200)}px">
+          <canvas id="refChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Source table</div>
+        <div class="chart-sub">All referrers by volume</div>
+        <table class="data-table">
+          <thead><tr><th>Domain</th><th>Visits</th></tr></thead>
+          <tbody>
+            ${refs.map(r => `
+              <tr>
+                <td style="font-family:var(--font);font-size:12px">${r.referrer || 'direct'}</td>
+                <td><div class="bar-cell">
+                  <div class="mini-bar"><div class="mini-bar-fill" style="width:${Math.round(r.visits/maxR*100)}%;background:var(--blue)"></div></div>
+                  <span class="bar-val">${fmtNum(r.visits)}</span>
+                </div></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+
+  mkChart('refChart', {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ data: vals, backgroundColor: '#60a5fa', borderRadius: 5, borderWidth: 0 }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#7a7f8e', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.04)' }, border: { display: false } },
+        y: { ticks: { color: '#e8eaf0', font: { size: 11, family: 'JetBrains Mono, monospace' } }, grid: { display: false }, border: { display: false } },
+      }
+    }
+  });
+}
+
+// ── Events view ────────────────────────────────────────────────────────────
+function renderEvents(d) {
+  const main = document.getElementById('mainArea');
+  const evs  = d.events || [];
+  const maxE = Math.max(...evs.map(e => e.count), 1);
+
+  main.innerHTML = `
+    <div class="page-header">
+      <div><div class="page-title">Custom events</div><div class="page-sub">Tracked via analytics.track()</div></div>
+      ${rangePills()}
+    </div>
+    <div class="chart-row single">
+      <div class="chart-card">
+        <div class="chart-title">Event summary</div>
+        <div class="chart-sub">All non-pageview events</div>
+        ${evs.length === 0
+          ? `<div style="padding:40px;text-align:center;color:var(--muted);font-size:13px">No custom events tracked yet.<br><br>
+              <span style="font-family:var(--font);font-size:12px;color:var(--teal)">analytics.track("your_event")</span></div>`
+          : `<div style="margin-bottom:20px">${evs.map(e =>
+              `<span class="event-pill">${e.event} <strong style="color:var(--text)">${fmtNum(e.count)}</strong></span>`
+            ).join('')}</div>
+            <table class="data-table">
+              <thead><tr><th>Event</th><th>Count</th><th style="width:40%">Relative frequency</th></tr></thead>
+              <tbody>
+                ${evs.map(e => `
+                  <tr>
+                    <td style="font-family:var(--font);font-size:12px;color:var(--teal)">${e.event}</td>
+                    <td><span class="badge badge-blue">${fmtNum(e.count)}</span></td>
+                    <td><div class="bar-cell">
+                      <div class="mini-bar" style="flex:1">
+                        <div class="mini-bar-fill" style="width:${Math.round(e.count/maxE*100)}%;background:var(--purple)"></div>
+                      </div>
+                      <span class="bar-val">${Math.round(e.count/maxE*100)}%</span>
+                    </div></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>`
+        }
+      </div>
+    </div>`;
+}
+
+// ── Keyboard shortcut ──────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'r' && state.data) refresh();
+});
+</script>
+</body>
+</html>

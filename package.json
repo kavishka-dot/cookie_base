@@ -1,0 +1,19 @@
+{
+  "name": "privacy-analytics",
+  "version": "1.0.0",
+  "description": "Privacy-first web analytics platform",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "aggregate": "node aggregator.js",
+    "aggregate:watch": "node aggregator.js --watch"
+  },
+  "dependencies": {
+    "better-sqlite3": "^9.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.18.3",
+    "helmet": "^7.1.0",
+    "uuid": "^9.0.1"
+  }
+}
