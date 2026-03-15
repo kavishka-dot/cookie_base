@@ -8,10 +8,10 @@ A full-stack, cookie-optional, privacy-aware web analytics platform.
 
 | File | Purpose |
 |------|---------|
-| `script.js`      | Client tracking script — embed in any website |
+| `script.js`      | Client tracking script - embed in any website |
 | `server.js`      | Event ingestion API + dashboard data API (Node/Express + SQLite) |
-| `aggregator.js`  | Aggregation engine — turns raw events into aggregated stats |
-| `dashboard.html` | Analytics dashboard — open in browser |
+| `aggregator.js`  | Aggregation engine - turns raw events into aggregated stats |
+| `dashboard.html` | Analytics dashboard - open in browser |
 | `package.json`   | Node dependencies |
 
 ---
@@ -78,9 +78,9 @@ npm run aggregate:watch
 ### 6. Open the dashboard
 
 Open `dashboard.html` in your browser. Enter:
-- **Site ID** — from step 3
-- **API Key** — from step 3
-- **Endpoint** — `http://localhost:4000`
+- **Site ID** - from step 3
+- **API Key** - from step 3
+- **Endpoint** - `http://localhost:4000`
 
 ---
 
